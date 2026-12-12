@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Slovíčka – Mickie, Millie and Mut</title>
+<meta name="claude:search" content="Kartičky na procvičování anglických slovíček pro děti. Každá karta ukáže obrázek a anglické slovo, které aplikace nahlas přečte, a potom řekne český překlad. V režimu mluvení zazní česky a dítě odpoví anglicky do mikrofonu, aplikace vyhodnotí odpověď a počítá body. Vypadá jako velká žlutá kartička z učebnice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd43b,#1d1a0a);--card:light-dark(#fff,#2b2712);--ink:light-dark(#1b1b1b,#fff6d6);--soft:light-dark(#6b5d1a,#d8c77a);--acc:light-dark(#e03131,#ff6b6b);--ok:light-dark(#2b8a3e,#69db7c);--btn:light-dark(#1b1b1b,#ffd43b);--btnink:light-dark(#fff,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;border:0;border-radius:14px;min-height:48px;padding:0 18px;background:var(--card);color:var(--ink);font-weight:600}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+h1{font-size:26px;line-height:1.05;margin:0;font-weight:700}
+#count{font-weight:600;color:var(--soft)}
+.bar{height:8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 15%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:color-mix(in srgb,var(--ink) 12%,transparent);padding:5px;border-radius:18px}
+.tabs button{background:transparent;font-size:15px;padding:0 6px}
+.tabs button[aria-pressed=true]{background:var(--card);box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 20%,transparent)}
+</style>
+<main>
+<header><h1>Mickie, Millie and Mut</h1><span id="count"></span></header>
+<div class="bar"><i id="prog"></i></div>
+<div class="tabs" role="group" aria-label="Režim">
+  <button data-m="learn" aria-pressed="true">📖 Učení</button>
+  <button data-m="test" aria-pressed="false">🙈 Zkoušení</button>
+  <button data-m="speak" aria-pressed="false">🎤 Mluvení</button>
+</div>
+
+<style>
+.card{background:var(--card);border-radius:28px;padding:22px 18px 26px;text-align:center;box-shadow:0 10px 0 color-mix(in srgb,var(--ink) 18%,transparent);display:flex;flex-direction:column;align-items:center;gap:6px;min-height:50vh;justify-content:center}
+.pic{font-size:clamp(90px,28vw,150px);line-height:1.1}
+.pic.pop{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+#en{font-size:clamp(32px,9vw,48px);line-height:1.05;font-weight:700;margin:6px 0 0}
+#ipa{color:var(--soft);font-family:"Charis SIL","Doulos SIL","Lucida Sans Unicode",serif;font-size:18px}
+#cs{font-size:clamp(22px,6vw,30px);font-weight:600;color:var(--acc);min-height:1.4em;margin-top:10px;transition:opacity .3s}
+.hid{opacity:0}
+.gone{display:none!important}
+#reveal{margin-top:6px;background:var(--acc);color:#fff}
+.speaking{outline:4px solid var(--acc);outline-offset:4px;border-radius:12px}
+.speak-cs{order:-1;color:var(--ink)!important;margin:4px 0 0!important}
+#answer{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px;width:100%}
+#mic{width:96px;height:96px;border-radius:50%;font-size:42px;background:var(--acc);color:#fff;padding:0}
+#mic.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--acc) 30%,transparent)}}
+#typed{display:flex;gap:8px;width:100%;max-width:360px}
+#typed input{flex:1;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);font-size:17px;font-weight:400}
+#verdict{font-size:20px;font-weight:600;min-height:1.5em}
+#verdict.ok{color:var(--ok)}#verdict.bad{color:var(--acc)}
+#heard{font-size:15px;color:var(--soft);min-height:1.3em}
+</style>
+<section class="card" id="card" aria-live="polite">
+  <div class="pic" id="pic"></div>
+  <div id="en"></div>
+  <div id="ipa"></div>
+  <div id="cs" class="hid"></div>
+  <button id="reveal" class="gone">Ukázat překlad</button>
+  <div id="answer" class="gone">
+    <button id="mic" aria-label="Mluvit anglicky">🎤</button>
+    <div id="heard"></div>
+    <div id="verdict"></div>
+    <form id="typed"><input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nebo napiš anglicky…" aria-label="Odpověď anglicky"><button>OK</button></form>
+  </div>
+</section>
+
+<style>
+.nav{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px}
+.nav #play{background:var(--btn);color:var(--btnink);font-size:19px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{flex:1 1 140px;font-size:15px}
+.opts button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+#score{text-align:center;font-weight:600;font-size:18px;margin:0}
+#note{font-size:14px;color:var(--soft);text-align:center;margin:0}
+</style>
+<div class="nav">
+  <button id="prev" aria-label="Předchozí">◀ Zpět</button>
+  <button id="play">🔊 Přehrát</button>
+  <button id="next" aria-label="Další">Dál ▶</button>
+</div>
+<p id="score" class="gone"></p>
+<div class="opts">
+  <button id="auto" aria-pressed="false">Automaticky dál: vypnuto</button>
+  <button id="shuffle">🔀 Zamíchat</button>
+  <button id="retry" class="gone">🔁 Zopakovat chyby</button>
+</div>
+<p id="note">Klepni na „Přehrát“. Šipky ← → listují, mezerník přehraje.</p>
+</main>
+
+<script>
+{
+// [obrázek, anglicky, výslovnost, česky, (co přečíst anglicky), (co přečíst česky), [další uznané odpovědi]]
+const W=[
+["🫀","alive","/ə'laɪv/","živý"],
+["👫❓","Are they …?","/ˌɑː ˌðeɪ '…/","Jsou …?","Are they?","Jsou?"],
+["🫵❓","Are you …?","/ˌɑː ˌjuː '…/","Jseš …?","Are you?","Jseš?"],
+["🏙️","avenue","/'ævənjuː/","třída (ulice)","avenue","třída"],
+["🧑‍🤝‍🧑","classmate","/'klɑːsmeɪt/","spolužák",0,0,["class mate","classmates"]],
+["🙋","Excuse me.","/ɪk'skjuːz ˌmiː/","Promiňte."],
+["🎬⭐","film star","/'fɪlm ˌstɑː(r)/","filmová hvězda",0,0,["movie star","filmstar"]],
+["😊","friendly","/'frendli/","přátelský"],
+["🐶💢","growl","/graʊl/","vrrr",0,0,["growls"]],
+["👉❓","Is this …?","/ˌɪz ˌðɪs '…/","Je to …?","Is this?","Je to?",["is it"]],
+["🇦🇺","Melbourne","/'melbɔːn/","Melbourne"],
+["🏡👋","neighbour","/'neɪbə(r)/","soused / sousedka","neighbour","soused, sousedka",["neighbor","neighbours","neighbors"]],
+["🆕","new","/njuː/","nový",0,0,["knew","nu"]],
+["🙅","no","/nəʊ/","ne",0,0,["know"]],
+["🚫","not","/nɒt/","ne (zápor u sloves)","not","ne, zápor u sloves",["knot"]],
+["👉🌳","over there","/ˌəʊvə 'ðeə(r)/","tam",0,0,["over their","over they're"]],
+["🤝","Pleased to meet you.","/ˌpliːzd tə' miːt ˌjuː/","Jsem rád, že vás / tě poznávám.","Pleased to meet you.","Jsem rád, že vás poznávám.",["nice to meet you"]],
+["👮","policeman","/pə'liːsmən/","policista",0,0,["police man","police officer"]],
+["📮✉️","postman","/'pəʊstmən/","pošťák",0,0,["post man","mailman"]],
+["🛣️","road","/rəʊd/","silnice",0,0,["rode","rowed"]],
+["🎤","singer","/'sɪŋə(r)/","zpěvák, zpěvačka"],
+["🏃","sportsperson","/'spɔːtspɜːsn/","sportovec, sportovkyně",0,0,["sports person","sportsman","sportswoman"]],
+["🎒","student","/'stjuːdnt/","student / studentka","student","student, studentka",["students"]]
+];
+let order=W.map((_,i)=>i),pos=0,mode='learn',auto=false,run=0;
+let score={ok:0,all:0},wrong=new Set(),answered=new Set();
+const $=id=>document.getElementById(id);
+const S=window.speechSynthesis;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let vEn=null,vCs=null,rec=null;
+function pickVoices(){
+  const v=S?S.getVoices():[];
+  vEn=v.find(x=>/en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;
+  vCs=v.find(x=>/^cs/i.test(x.lang))||null;
+}
+if(S){pickVoices();S.onvoiceschanged=pickVoices}
+
+function say(text,lang,voice,rate){
+  return new Promise(res=>{
+    if(!S){setTimeout(res,900);return}
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang=lang;if(voice)u.voice=voice;u.rate=rate;
+    let done=false;const fin=()=>{if(!done){done=true;res()}};
+    u.onend=fin;u.onerror=fin;
+    setTimeout(fin,1500+text.length*160);
+    S.speak(u);
+  });
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const sayEn=w=>say(w[4]||w[1],'en-GB',vEn,0.85);
+const sayCs=w=>say(w[5]||w[3],'cs-CZ',vCs,0.95);
+
+// --- vyhodnocení odpovědi ---
+const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/[…?.!,]/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function correct(w,said){
+  const keys=[w[4]||w[1],w[1],...(w[6]||[])].map(norm);
+  const s=norm(said),sn=s.replace(/ /g,''),sa=s.replace(/^(a|an|the) /,'');
+  return keys.some(k=>{const kn=k.replace(/ /g,'');
+    return s===k||sa===k||sn===kn||(kn.length>=5&&lev(sn,kn)<=1)||(' '+s+' ').includes(' '+k+' ')&&s.split(' ').length<=k.split(' ').length+1});
+}
+
+function show(){
+  const w=W[order[pos]],sp=mode==='speak';
+  const p=$('pic');p.textContent=w[0];p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop');
+  $('en').textContent=w[1];$('ipa').textContent=w[2];
+  $('en').classList.toggle('gone',sp);$('ipa').classList.toggle('gone',sp);
+  $('cs').textContent=w[3];
+  $('cs').classList.toggle('hid',!sp);$('cs').classList.toggle('speak-cs',sp);
+  $('reveal').classList.toggle('gone',mode!=='test');
+  $('answer').classList.toggle('gone',!sp);
+  $('mic').classList.toggle('gone',!SR);
+  $('heard').textContent=sp&&!SR?'Tady nejde mikrofon – napiš odpověď.':'';
+  $('verdict').textContent='';$('verdict').className='';$('inp').value='';
+  $('count').textContent=(pos+1)+' / '+order.length;
+  $('prog').style.width=((pos+1)/order.length*100)+'%';
+  $('play').textContent=sp?'🔊 Česky':'🔊 Přehrát';
+}
+function showScore(){
+  $('score').classList.toggle('gone',mode!=='speak');
+  $('score').textContent='Správně '+score.ok+' z '+score.all+(score.all?' ⭐'.repeat(Math.min(3,Math.floor(score.ok/Math.max(1,score.all)*3+0.001))):'');
+  $('retry').classList.toggle('gone',!(mode==='speak'&&wrong.size));
+  $('retry').textContent='🔁 Zopakovat chyby ('+wrong.size+')';
+}
+async function revealCs(id){
+  const w=W[order[pos]];
+  $('reveal').classList.add('gone');$('cs').classList.remove('hid');
+  $('cs').classList.add('speaking');await sayCs(w);$('cs').classList.remove('speaking');
+  if(id!==run)return;
+  if(auto){await wait(1300);if(id===run&&pos<order.length-1){pos++;show();play()}}
+}
+async function play(){
+  const id=++run;if(S)S.cancel();stopRec();
+  const w=W[order[pos]];
+  if(mode==='speak'){
+    $('cs').classList.add('speaking');await sayCs(w);$('cs').classList.remove('speaking');return;
+  }
+  $('en').classList.add('speaking');await sayEn(w);$('en').classList.remove('speaking');
+  if(id!==run)return;
+  if(mode==='test'){if(!auto)return;await wait(2500)}else await wait(600);
+  if(id!==run)return;
+  revealCs(id);
+}
+async function judge(said){
+  const id=++run,w=W[order[pos]],k=order[pos],ok=correct(w,said);
+  if(!answered.has(k)){answered.add(k);score.all++;if(ok)score.ok++}
+  if(ok)wrong.delete(k);else wrong.add(k);
+  $('heard').textContent='Slyším: „'+said+'“';
+  $('verdict').className=ok?'ok':'bad';
+  $('verdict').textContent=ok?'✅ Správně! '+w[1]:'❌ Správně je: '+w[1];
+  $('en').classList.remove('gone');$('ipa').classList.remove('gone');
+  showScore();
+  if(S)S.cancel();
+  await say(ok?'Správně!':'Správně je','cs-CZ',vCs,1);
+  if(id!==run)return;
+  await sayEn(w);
+  if(id!==run)return;
+  if(ok&&auto&&pos<order.length-1){await wait(1200);if(id===run){pos++;show();play()}}
+}
+function stopRec(){if(rec){try{rec.abort()}catch(e){}rec=null}$('mic').classList.remove('on')}
+function listen(){
+  if(!SR)return;
+  if(rec){stopRec();return}
+  run++;if(S)S.cancel();
+  rec=new SR();rec.lang='en-GB';rec.interimResults=false;rec.maxAlternatives=5;rec.continuous=false;
+  const r=rec;let got=false;
+  $('mic').classList.add('on');$('heard').textContent='Poslouchám… řekni to anglicky';$('verdict').textContent='';
+  r.onresult=e=>{got=true;const alts=[...e.results[0]].map(a=>a.transcript);
+    const w=W[order[pos]],hit=alts.find(a=>correct(w,a));stopRec();judge(hit||alts[0]||'')};
+  r.onerror=e=>{stopRec();$('heard').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon není povolený – povol ho v nastavení prohlížeče, nebo napiš odpověď.':'Nic jsem neslyšel, zkus to znovu.'};
+  r.onend=()=>{if(rec===r)stopRec();if(!got&&!$('heard').textContent.startsWith('Mikro'))$('heard').textContent='Nic jsem neslyšel, zkus to znovu.'};
+  try{r.start()}catch(e){stopRec()}
+}
+function stop(){run++;if(S)S.cancel();stopRec();for(const e of [$('en'),$('cs')])e.classList.remove('speaking')}
+function go(d){stop();pos=(pos+d+order.length)%order.length;show();play()}
+function setMode(m){
+  mode=m;stop();
+  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.dataset.m===m);
+  $('note').textContent=m==='speak'?'Uslyšíš česky – klepni na 🎤 a řekni slovo anglicky.':m==='test'?'Uslyšíš anglicky – vzpomeň si, co to znamená, pak klepni na „Ukázat překlad“.':'Klepni na „Přehrát“. Šipky ← → listují, mezerník přehraje.';
+  show();showScore();
+}
+
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>setMode(b.dataset.m);
+$('play').onclick=()=>{stop();show();play()};
+$('next').onclick=()=>go(1);
+$('prev').onclick=()=>go(-1);
+$('reveal').onclick=()=>{const id=++run;if(S)S.cancel();revealCs(id)};
+$('mic').onclick=listen;
+$('typed').onsubmit=e=>{e.preventDefault();const v=$('inp').value.trim();if(v){stop();judge(v)}};
+$('auto').onclick=e=>{auto=!auto;e.currentTarget.setAttribute('aria-pressed',auto);e.currentTarget.textContent='Automaticky dál: '+(auto?'zapnuto':'vypnuto')};
+$('shuffle').onclick=()=>{stop();for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}pos=0;show()};
+$('retry').onclick=()=>{stop();order=[...wrong];answered=new Set();score={ok:0,all:0};pos=0;show();showScore()};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);
+  else if(e.key===' '){e.preventDefault();$('play').click()}
+});
+show();
+}
+</script>
+</body>
+</html>
