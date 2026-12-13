@@ -202,19 +202,30 @@ let score={ok:0,all:0},wrong=new Set(),answered=new Set(),lastKey=-1;
 const $=id=>document.getElementById(id);
 const S=window.speechSynthesis;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let vEn=null,vCs=null;
+// Jen ženské hlasy: prohlížeč pohlaví hlasu neuvádí, poznáme ho podle jména (iPad, Mac, Windows, Chrome).
+const FEM=/\b(female|zuzana|vlasta|iveta|kate|serena|stephanie|martha|fiona|moira|tessa|karen|veena|samantha|allison|ava|susan|victoria|zoe|nicky|joelle|kathy|vicki|princess|catherine|hazel|libby|sonia|maisie|abbi|bella|hollie|olivia|emma|amy|zira|aria|jenny|michelle|heather|flo|sandy|shelley|grandma|google us english)\b/i;
+const MALE=/\b(male|daniel|arthur|oliver|alex|tom|fred|aaron|gordon|lee|rishi|george|ryan|thomas|jakub|albert|ralph|junior|guy|davis|eric|brian|christopher|roger|reed|rocko|grandpa|eddy|bruce|evan|nathan|noah|jamie|ollie|alfie|elliot|ethan|thomas|william)\b/i;
+let vEn=null,vCs=null,pEn=1,pCs=1;
+function best(v,re,pref){
+  const c=v.filter(x=>re.test(x.lang)&&!MALE.test(x.name.replace(/female/i,'')));
+  const sc=x=>(FEM.test(x.name)?10:0)+(pref&&pref.test(x.lang)?3:0)+(/enhanced|premium|vylepšen/i.test(x.name)?2:0);
+  c.sort((a,b)=>sc(b)-sc(a));
+  return c[0]?{v:c[0],fem:FEM.test(c[0].name)}:null;
+}
 function pickVoices(){
   const v=S?S.getVoices():[];
-  vEn=v.find(x=>/en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;
-  vCs=v.find(x=>/^cs/i.test(x.lang))||null;
+  const e=best(v,/^en/i,/en[-_]GB/i),c=best(v,/^cs/i);
+  vEn=e&&e.v;vCs=c&&c.v;
+  // když ženský hlas nenajdeme, zvýšíme výšku hlasu
+  pEn=e&&e.fem?1:1.3;pCs=c&&c.fem?1:1.3;
 }
 if(S){pickVoices();S.onvoiceschanged=pickVoices}
 
-function say(text,lang,voice,rate){
+function say(text,lang,voice,rate,pitch){
   return new Promise(res=>{
     if(!S){setTimeout(res,900);return}
     const u=new SpeechSynthesisUtterance(text);
-    u.lang=lang;if(voice)u.voice=voice;u.rate=rate;
+    u.lang=lang;if(voice)u.voice=voice;u.rate=rate;u.pitch=pitch||1;
     let done=false;const fin=()=>{if(!done){done=true;res()}};
     u.onend=fin;u.onerror=fin;
     setTimeout(fin,1500+text.length*160);
@@ -222,8 +233,8 @@ function say(text,lang,voice,rate){
   });
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const sayEn=w=>say(w[4]||w[1],'en-GB',vEn,0.85);
-const sayCs=w=>say(w[5]||w[3],'cs-CZ',vCs,0.95);
+const sayEn=w=>say(w[4]||w[1],'en-GB',vEn,0.85,pEn);
+const sayCs=w=>say(w[5]||w[3],'cs-CZ',vCs,0.95,pCs);
 
 // --- vyhodnocení odpovědi: tolerantní k překlepům rozpoznávání, homofonům a slovům navíc ---
 const norm=s=>s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[’'`]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -306,7 +317,7 @@ async function judge(said,forced){
   $('en').classList.remove('gone');$('ipa').classList.remove('gone');
   showScore();
   if(S)S.cancel();
-  await say(ok?'Správně!':'Správně je','cs-CZ',vCs,1);
+  await say(ok?'Správně!':'Správně je','cs-CZ',vCs,1,pCs);
   if(id!==run)return;
   await sayEn(w);
   if(id!==run)return;
